@@ -11,25 +11,12 @@ if (typeof trd !== 'function') {
 const cartCountElement = document.getElementById('cartCount');
 
 document.addEventListener('DOMContentLoaded', function() {
-    const blackoutRanges = typeof BLACKOUT_DATES !== 'undefined' && Array.isArray(BLACKOUT_DATES)
-        ? BLACKOUT_DATES.filter(range => range && range.from && range.to)
-        : [];
-
-    // SECCION DE CALENDARIO 
     const fp = flatpickr("#calendarioRango", {
         mode: "range",
         inline: true,
         locale: "es",
         minDate: "today",
-        disable: [date => {
-            const fecha = [
-                date.getFullYear(),
-                String(date.getMonth() + 1).padStart(2, '0'),
-                String(date.getDate()).padStart(2, '0')
-            ].join('-');
-
-            return blackoutRanges.some(range => fecha >= range.from && fecha <= range.to);
-        }],
+        disable: (typeof BLACKOUT_DATES !== 'undefined' && Array.isArray(BLACKOUT_DATES)) ? BLACKOUT_DATES : [],
         dateFormat: "Y-m-d"
     });
 
