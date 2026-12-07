@@ -81,6 +81,11 @@ $(document).ready(function() {
 
     // 2. Al dar clic en el icono pequeño (Reabrir)
     $('#btnReabrirCalendario').on('click', function() {
+        const fpInstance = $('#calendarioRango')[0]?._flatpickr;
+        if (fpInstance && fpInstance.selectedDates.length === 1) {
+            fpInstance.setDate([fpInstance.selectedDates[0], fpInstance.selectedDates[0]], false);
+        }
+
         if ($('#contenedorCalendario').is(':visible')) {
             // Si está visible, lo oculta y muestra el resumen
             $('#contenedorCalendario').slideUp(400, function() {
@@ -719,6 +724,13 @@ function renderizarCarrito() {
     $('.modal-footer .fs-5 .text-primary').html(`$${formatCurrency(totales.total)} ${CURRENCY_}`);
 }
 
+function formatearFechaISO(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
 function setearComponentesCabecera() {
     const datos = obtenerDatosRaw();
 
@@ -730,57 +742,28 @@ function setearComponentesCabecera() {
         
         if (fecha && fecha !== "") {
             $('#textoFechaRango').text(fecha);
-            //$('#calendarioRango').val(fecha);
-            $('#calendarioRango')[0]._flatpickr.setDate(fecha);
-            
-
             const calendario = $('#calendarioRango')[0]._flatpickr;
+            const fechasGuardadas = String(fecha).match(/\d{4}-\d{2}-\d{2}/g);
+
+            // En modo range, pasar una sola fecha deja selectedDates.length === 1 y bloquea fechas posteriores a cualquier blackout date
+            if (fechasGuardadas && fechasGuardadas.length === 1) {
+                calendario.setDate([fechasGuardadas[0], fechasGuardadas[0]], false);
+            } else if (fechasGuardadas && fechasGuardadas.length >= 2) {
+                calendario.setDate([fechasGuardadas[0], fechasGuardadas[1]], false);
+            } else {
+                calendario.setDate(fecha, false);
+            }
+
             const fechas = calendario.selectedDates;
 
-            if (fechas.length === 2) {
-                const fechaInicial = fechas[0];
-                const fechaFinal = fechas[1];
-                
-                // Formato YYYY-MM-DD
-                const formatoFecha = (date) => {
-                    const year = date.getFullYear();
-                    const month = String(date.getMonth() + 1).padStart(2, '0');
-                    const day = String(date.getDate()).padStart(2, '0');
-                    return `${year}-${month}-${day}`;
-                };
-                
-                const fechaInicialStr = formatoFecha(fechaInicial);
-                const fechaFinalStr = formatoFecha(fechaFinal);
-                
-                //console.log('Fecha inicial:', fechaInicialStr);
-                //console.log('Fecha final:', fechaFinalStr);
-                $('#FI').val(fechaInicialStr); // Objeto Date
-                $('#FF').val(fechaFinalStr);   // Objeto Date            
-            }   
-            
-            
-            if (fechas.length === 1) {
-                const fechaInicial = fechas[0];
-                //const fechaFinal = fechas[1];
-                
-                // Formato YYYY-MM-DD
-                const formatoFecha = (date) => {
-                    const year = date.getFullYear();
-                    const month = String(date.getMonth() + 1).padStart(2, '0');
-                    const day = String(date.getDate()).padStart(2, '0');
-                    return `${year}-${month}-${day}`;
-                };
-                
-                const fechaInicialStr = formatoFecha(fechaInicial);
-                const fechaFinalStr = formatoFecha(fechaInicial);
-                
-                //console.log('Fecha inicial:', fechaInicialStr);
-                //console.log('Fecha final:', fechaFinalStr);
-                $('#FI').val(fechaInicialStr); // Objeto Date
-                $('#FF').val(fechaFinalStr);   // Objeto Date            
-            }             
-
-
+            if (fechas.length >= 2) {
+                $('#FI').val(formatearFechaISO(fechas[0]));
+                $('#FF').val(formatearFechaISO(fechas[1]));
+            } else if (fechas.length === 1) {
+                const fechaUnicaStr = formatearFechaISO(fechas[0]);
+                $('#FI').val(fechaUnicaStr);
+                $('#FF').val(fechaUnicaStr);
+            }
 
             // Ocultar calendario y mostrar resumen visualmente
             $('#contenedorCalendario').hide();
@@ -820,23 +803,19 @@ $('#btnConfirmarFecha').on('click', function() {
         let fechaInicialStr = "";
         let fechaFinalStr = "";
 
-        if (fechas.length === 2) {
-            const fechaInicial = fechas[0];
-            const fechaFinal = fechas[1];
-            
-            // Formato YYYY-MM-DD
-            const formatoFecha = (date) => {
-                const year = date.getFullYear();
-                const month = String(date.getMonth() + 1).padStart(2, '0');
-                const day = String(date.getDate()).padStart(2, '0');
-                return `${year}-${month}-${day}`;
-            };
-            
-            fechaInicialStr = formatoFecha(fechaInicial);
-            fechaFinalStr = formatoFecha(fechaFinal);
+        if (fechas.length >= 2) {
+            fechaInicialStr = formatearFechaISO(fechas[0]);
+            fechaFinalStr = formatearFechaISO(fechas[1]);
             
             $('#FI').val(fechaInicialStr); 
             $('#FF').val(fechaFinalStr);   
+        } else if (fechas.length === 1) {
+            fechaInicialStr = formatearFechaISO(fechas[0]);
+            fechaFinalStr = fechaInicialStr;
+
+            calendario.setDate([fechas[0], fechas[0]], false);
+            $('#FI').val(fechaInicialStr);
+            $('#FF').val(fechaFinalStr);
         }
 
         // --- DETECTAR PARÁMETROS EN URL Y RECARGAR ---
