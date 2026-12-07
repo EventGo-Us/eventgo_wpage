@@ -61,6 +61,27 @@
             status.textContent = message;
         }
 
+        function addPeriodToProductLink(link) {
+            try {
+                const cart = JSON.parse(localStorage.getItem('ds_jumper_cart') || '{}');
+                const cabecera = cart.cabecera || {};
+                const dates = String(cabecera.fecha || '').match(/\d{4}-\d{2}-\d{2}/g);
+
+                if (!dates || dates.length === 0) {
+                    return;
+                }
+
+                const url = new URL(link.href);
+                url.searchParams.set('SD', dates[0]);
+                url.searchParams.set('ED', dates[1] || dates[0]);
+                url.searchParams.set('SH', cabecera.hInicio || '08:00');
+                url.searchParams.set('EH', cabecera.hFin || '16:00');
+                link.href = url.toString();
+            } catch (error) {
+                console.error('No se pudo agregar el periodo al producto:', error);
+            }
+        }
+
         fetch(apiUrl + 'searchcategories', {
             method: 'POST',
             headers: apiHeaders(),
@@ -96,6 +117,13 @@
                 console.error('Error al consultar categorías:', error);
                 setStatus(<?= json_encode($_SESSION['Idioma'] === 'es' ? 'No se pudieron cargar las categorías.' : 'Categories could not be loaded.', JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>);
             });
+
+        resultsList.addEventListener('click', function (event) {
+            const link = event.target.closest('a[role="option"]');
+            if (link) {
+                addPeriodToProductLink(link);
+            }
+        });
 
         function searchProducts() {
             const name = searchInput.value.trim();

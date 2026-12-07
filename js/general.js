@@ -100,6 +100,7 @@ $(document).ready(function() {
         $(this).removeClass('is-invalid');
     });
 
+    limpiarCarritoSiPeriodoVencido();
     setearComponentesCabecera();
     
     renderizarCarrito()
@@ -175,6 +176,29 @@ function obtenerDatosRaw() {
         return { ...estructuraInicial, ...parsed };
     } catch (e) {
         return estructuraInicial;
+    }
+}
+
+function limpiarCarritoSiPeriodoVencido() {
+    const cabecera = obtenerDatosRaw().cabecera || {};
+    const fechas = String(cabecera.fecha || '').match(/\d{4}-\d{2}-\d{2}/g);
+
+    if (!fechas || fechas.length === 0) return;
+
+    const [year, month, day] = fechas[fechas.length - 1].split('-').map(Number);
+    const fechaFin = new Date(year, month - 1, day);
+
+    if (
+        fechaFin.getFullYear() !== year ||
+        fechaFin.getMonth() !== month - 1 ||
+        fechaFin.getDate() !== day
+    ) return;
+
+    const hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+
+    if (fechaFin < hoy) {
+        localStorage.removeItem(STORAGE_KEY);
     }
 }
 
@@ -819,7 +843,10 @@ $('#btnConfirmarFecha').on('click', function() {
         // --- DETECTAR PARÁMETROS EN URL Y RECARGAR ---
         const urlParams = new URLSearchParams(window.location.search);
         
-        if (urlParams.has('SD') && urlParams.has('ED')) {
+        const esFichaProducto = urlParams.has('Id') && urlParams.has('Idp');
+        const tienePeriodoEnUrl = urlParams.has('SD') && urlParams.has('ED');
+
+        if (esFichaProducto || tienePeriodoEnUrl) {
             // 1. Forzar a que el contenedor se quede visible y detener animaciones
             // $('#contenedorCalendario').stop().show();
 
@@ -849,8 +876,8 @@ $('#btnConfirmarFecha').on('click', function() {
 
     SD: $('#FI').val(),
     ED: $('#FF').val(),
-    SH: '08:00',
-    EH: '16:00'
+    SH: hInicio,
+    EH: hFin
 };
 
 $.ajax({

@@ -10,10 +10,11 @@
     
     $Product = str_replace("-"," ",$_GET['Id']);
     $IdP = str_replace("-"," ",$_GET['Idp']);
-    if (!isset($_GET['SD']))
-        $data = json_encode(["Product" => $Product ,"IdP" => $IdP ,"SD" => date("Y-m-d"),"ED" => date("Y-m-d"),"SH" => '08:00',"EH" => '16:00']);
-    else
-        $data = json_encode(["Product" => $Product ,"IdP" => $IdP ,"SD" => $_GET['SD'],"ED" => $_GET['ED'],"SH" => $_GET['SH'],"EH" => $_GET['EH']]);
+    $fechaInicio = $_GET['SD'] ?? date("Y-m-d");
+    $fechaFin = $_GET['ED'] ?? $fechaInicio;
+    $horaInicio = $_GET['SH'] ?? '08:00';
+    $horaFin = $_GET['EH'] ?? '16:00';
+    $data = json_encode(["Product" => $Product ,"IdP" => $IdP ,"SD" => $fechaInicio,"ED" => $fechaFin,"SH" => $horaInicio,"EH" => $horaFin]);
     
     $data = json_decode(API($jwt,$api_url,$data,'POST'), true);
 //print_r($data);  
@@ -602,6 +603,10 @@
     }
 
     function add_cart(){
+        if (!validarRangoFecha()) {
+            return;
+        }
+
         const miProducto = {
             id: <?php echo $producto['Id']; ?>, // ID único de tu base de datos (MySQL)
             nombre: "<?php echo $producto['Name']; ?>",
