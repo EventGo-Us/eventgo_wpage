@@ -24,48 +24,29 @@
         }
     }
 
-    if (!function_exists('comic_ref_get_reviews')) {
-        function comic_ref_get_reviews($apiKey, $placeId)
+    if (!function_exists('ref_get_reviews')) {
+        function ref_get_reviews()
         {
-            if (trim((string) $apiKey) === '' || trim((string) $placeId) === '') {
-                return array();
-            }
-
-            $language = isset($_SESSION['Idioma']) ? strtolower(trim((string) $_SESSION['Idioma'])) : 'es';
-            $language = in_array($language, array('es', 'en'), true) ? $language : 'es';
-            $url = 'https://places.googleapis.com/v1/places/' . rawurlencode($placeId)
-                . '?languageCode=' . rawurlencode($language);
-            $headers = array(
-                'X-Goog-Api-Key: ' . $apiKey,
-                'X-Goog-FieldMask: displayName,reviews',
-            );
-
-            $curl = curl_init($url);
-            if ($curl === false) {
-                return array();
-            }
-
-            curl_setopt_array($curl, array(
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_HTTPHEADER => $headers,
-                CURLOPT_TIMEOUT => 10,
-                CURLOPT_CONNECTTIMEOUT => 5,
-            ));
-
-            $response = curl_exec($curl);
-            $httpCode = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
-            curl_close($curl);
-
-            if ($response === false || $httpCode < 200 || $httpCode >= 300) {
-                return array();
-            }
-
+            $response = API($jwt, URL_API . 'google_reviews', '', 'GET');
             $result = json_decode($response, true);
-            return is_array($result) && !empty($result['reviews']) ? $result['reviews'] : array();
+
+            if (!is_array($result) || json_last_error() !== JSON_ERROR_NONE) {
+                error_log('Google reviews API returned an invalid response.');
+                return array();
+            }
+
+            if (!isset($result['status']) || $result['status'] !== 'success') {
+                error_log('Google reviews API request failed: ' . (isset($result['message']) ? $result['message'] : 'Unknown API error.'));
+                return array();
+            }
+
+            return isset($result['reviews']) && is_array($result['reviews'])
+                ? $result['reviews']
+                : array();
         }
     }
 
-    $reviews = comic_ref_get_reviews(GOOGLE_API_KEY, PLACE_ID);
+    $reviews = ref_get_reviews();
 ?>
 <div class="comic-divider" data-label="⚡ LA GENTE HABLA ⚡"></div>
 
