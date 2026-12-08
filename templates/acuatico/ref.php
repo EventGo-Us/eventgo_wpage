@@ -25,7 +25,7 @@
     }
 
     if (!function_exists('ref_get_reviews')) {
-        function ref_get_reviews()
+        function ref_get_reviews($jwt)
         {
             $response = API($jwt, URL_API . 'google_reviews', '', 'GET');
             $result = json_decode($response, true);
@@ -46,7 +46,7 @@
         }
     }
 
-    $reviews = ref_get_reviews();
+    $reviews = ref_get_reviews($jwt);
 ?>
 <div class="aqua-divider"><span>🌊 ☀️ 🌊</span></div>
     <section class="mb-5">
