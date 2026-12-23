@@ -347,7 +347,7 @@ function agregarAlCarrito(producto,cantidad) {
 function animarCarritoConMensaje(producto) {
     // Crear elemento de notificación
     const notificacion = document.createElement('div');
-    notificacion.textContent = `✓ ${producto} !!`;
+    notificacion.textContent = `${producto} !!`;
     notificacion.style.cssText = `
         position: fixed;
         top: 20px;
@@ -495,11 +495,30 @@ function cambiarCantidadAdicional(itemId, adicionalId, delta) {
     if (!item || !extra) return;
 
     const cantidadActual = Number(extra.cantidad) || 1;
-    const nuevaCantidad = cantidadActual + delta;
+    actualizarCantidadAdicional(carrito, item, extra, cantidadActual + delta);
+}
+
+function establecerCantidadAdicional(itemId, adicionalId, cantidad) {
+    const carrito = obtenerCarrito();
+    const item = carrito.find(p => String(p.id) === String(itemId));
+    const extra = item && item.adicionales
+        ? item.adicionales.find(a => String(a.id) === String(adicionalId))
+        : null;
+
+    if (!item || !extra) return;
+
+    actualizarCantidadAdicional(carrito, item, extra, Number(cantidad));
+}
+
+function actualizarCantidadAdicional(carrito, item, extra, nuevaCantidad) {
     const existencia = Number(extra.existencia);
     const cantidadItem = Number(item.cantidad) || 1;
 
-    if (nuevaCantidad < 1 || !Number.isFinite(existencia) || nuevaCantidad * cantidadItem > existencia) return;
+    if (!Number.isInteger(nuevaCantidad) || nuevaCantidad < 1
+        || !Number.isFinite(existencia) || nuevaCantidad * cantidadItem > existencia) {
+        renderizarCarrito();
+        return;
+    }
 
     extra.cantidad = nuevaCantidad;
     extra.subtotal = (Number(extra.precio) || 0) * nuevaCantidad;
@@ -568,8 +587,9 @@ function renderizarCarrito() {
                 const existenciaExtra = Number(extra.existencia);
                 const cantidadItem = Number(item.cantidad) || 1;
                 const subtotalExtra = (Number(extra.precio) || 0) * cantidadExtra;
+                const cantidadMaximaExtra = Math.floor(existenciaExtra / cantidadItem);
                 const puedeAgregarExtra = Number.isFinite(existenciaExtra)
-                    && (cantidadExtra + 1) * cantidadItem <= existenciaExtra;
+                    && cantidadExtra < cantidadMaximaExtra;
                 
                 htmlListaExtras += `
                     <div class="d-flex justify-content-between align-items-center mb-2 animate__animated animate__fadeIn">
@@ -588,7 +608,12 @@ function renderizarCarrito() {
                                 <button type="button" class="btn btn-light py-0 px-2 fw-bold"
                                         onclick="cambiarCantidadAdicional('${item.id}', '${extra.id}', -1)"
                                         ${cantidadExtra <= 1 ? 'disabled' : ''}>-</button>
-                                <span class="px-2 bg-white fw-bold align-self-center">${cantidadExtra}</span>
+                                <input type="number" min="1" max="${Number.isFinite(existenciaExtra) ? cantidadMaximaExtra : ''}" step="1"
+                                       class="form-control form-control-sm border-0 rounded-0 bg-white text-center fw-bold px-1 py-0"
+                                       style="width: 3.25rem;"
+                                       value="${cantidadExtra}" aria-label="Cantidad del adicional"
+                                       onfocus="this.select()"
+                                       onchange="establecerCantidadAdicional('${item.id}', '${extra.id}', this.value)">
                                 <button type="button" class="btn btn-light py-0 px-2 fw-bold"
                                         onclick="cambiarCantidadAdicional('${item.id}', '${extra.id}', 1)"
                                         ${puedeAgregarExtra ? '' : 'disabled'}>+</button>

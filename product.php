@@ -17,9 +17,9 @@
     $data = json_encode(["Product" => $Product ,"IdP" => $IdP ,"SD" => $fechaInicio,"ED" => $fechaFin,"SH" => $horaInicio,"EH" => $horaFin]);
     
     $data = json_decode(API($jwt,$api_url,$data,'POST'), true);
-//print_r($data);  
+//print_r($data["Child"]);  
 //echo $data["Resultadosp"][0]["JsonPrice"];
-
+//die();
     $datar = $data;
     if ($data['status'] === 'success') {
         $productoMeta = $data['data'][0] ?? [];
@@ -594,7 +594,14 @@
 ?>
 <script>
 
-    var MAX_STOCK = <?php echo $data['Resultadosp'][0]['Quantity']?>; 
+    var MAX_STOCK = <?php echo max(0, (int) ($data['Resultadosp'][0]['Quantity'] ?? 0)); ?>;
+    const childProductIds = <?php
+        $childProductIds = array_column(is_array($data['Child'] ?? null) ? $data['Child'] : [], 'Producto_rsp');
+        $childProductIds = array_values(array_filter($childProductIds, function ($id) {
+            return $id !== null && $id !== '';
+        }));
+        echo json_encode($childProductIds, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
+    ?>;
     const actualID = <?php echo $producto['Id']; ?>;
     const qtyInput = document.getElementById('cart-qty');
 
@@ -603,6 +610,11 @@
     }
 
     function add_cart(){
+        if (Number($('#stock-val').text()) <= 0) {
+            animarCarritoConMensaje(trd(8, "No disponible"), 'warning');
+            return;
+        }
+
         if (!validarRangoFecha()) {
             return;
         }
@@ -642,8 +654,12 @@
     $(document).ready(function() {
         let carrito = obtenerCarrito();
         const item = carrito.find(p => p.id == actualID );    
+        const childInCart = carrito.some(cartItem =>
+            childProductIds.some(childId => String(childId) === String(cartItem.id))
+        );
+        const cantidadEnCarrito = item ? Number(item.cantidad) || 0 : 0;
+        MAX_STOCK = Math.max(0, MAX_STOCK - cantidadEnCarrito - (childInCart ? 1 : 0));
         if (item) {
-            MAX_STOCK = MAX_STOCK - item.cantidad ;
             const extraSeleccionado = (item.adicionales || []).find(extra => extra.grupo === 'hidden-accessories');
             if (extraSeleccionado) {
                 document.querySelectorAll('input[name="extras-producto-' + actualID + '-seleccion"]').forEach(opcion => {
